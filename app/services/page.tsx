@@ -1,139 +1,97 @@
-import { Button } from '@/components/ui/button';
-import { Code2, Palette, Rocket, BarChart, ShoppingCart, Globe, ArrowRight } from 'lucide-react';
-import Link from 'next/link';
+import { Palette, Code2, Settings2, GraduationCap, ArrowRight, Sparkles } from 'lucide-react';
 import { ServiceCard, ServicesGrid } from '@/components/ui/service-card';
+import { HeroBanner } from '@/components/hero-banner';
 import { StatsSection } from '@/components/ui/stats-section';
 import { CTASection } from '@/components/ui/cta-section';
+import { services } from '@/lib/site-data';
 
-const services = [
-  {
-    icon: Code2,
-    title: 'Web Development',
-    description: 'Custom web applications built with cutting-edge technologies. We create scalable, secure, and high-performance solutions tailored to your business needs.',
-    features: ['Custom Web Applications', 'E-commerce Solutions', 'API Development', 'Progressive Web Apps'],
-  },
-  {
-    icon: Palette,
-    title: 'UI/UX Design',
-    description: 'User-centered design solutions that combine aesthetics with functionality. We create intuitive interfaces that engage and delight your users.',
-    features: ['User Interface Design', 'User Experience Design', 'Wireframing & Prototyping', 'Design Systems'],
-  },
-  {
-    icon: Rocket,
-    title: 'Digital Marketing',
-    description: 'Strategic digital marketing solutions to boost your online presence. We help you reach your target audience and achieve your business goals.',
-    features: ['SEO Optimization', 'Content Strategy', 'Social Media Marketing', 'Analytics & Reporting'],
-  },
-  {
-    icon: BarChart,
-    title: 'Analytics & Optimization',
-    description: 'Data-driven insights to improve your digital performance. We help you understand your users and optimize for better results.',
-    features: ['Performance Monitoring', 'User Behavior Analysis', 'Conversion Optimization', 'A/B Testing'],
-  },
-  {
-    icon: ShoppingCart,
-    title: 'E-commerce Solutions',
-    description: 'End-to-end e-commerce solutions to grow your online business. We build secure and scalable platforms that drive sales.',
-    features: ['Custom E-commerce Platforms', 'Payment Integration', 'Inventory Management', 'Mobile Commerce'],
-  },
-  {
-    icon: Globe,
-    title: 'Cloud Services',
-    description: 'Cloud infrastructure and deployment solutions. We ensure your applications are scalable, secure, and always available.',
-    features: ['Cloud Architecture', 'DevOps Services', 'Security Implementation', 'Performance Optimization'],
-  },
+const serviceIcons: Record<string, React.ReactNode> = {
+  palette: <Palette className="h-6 w-6" />,
+  code: <Code2 className="h-6 w-6" />,
+  settings: <Settings2 className="h-6 w-6" />,
+  graduation: <GraduationCap className="h-6 w-6" />,
+};
+
+const stats = [
+  { value: '10', label: '款数字化产品' },
+  { value: '4', label: '项专业服务' },
+  { value: 'WEB+手机', label: '多端协同' },
+  { value: '免费', label: '部署 · 调试 · 备份' },
 ];
 
-// Stats data
-const stats = [
-  { value: "100+", label: "Projects Completed" },
-  { value: "50+", label: "Happy Clients" },
-  { value: "5+", label: "Years Experience" },
-  { value: "10+", label: "Team Members" }
+const process = [
+  { title: '需求沟通', body: '随时与我们的产品经理沟通，明确院校的定制化需求。' },
+  { title: '定制设计', body: '由 UI、前端设计师为产品量身打造符合需求的外观皮肤。' },
+  { title: '开发与部署', body: '按需求定制开发，并提供免费部署、调试与备份服务。' },
+  { title: '培训与运维', body: '为每个用户提供使用前培训，合约期内免费系统升级。' },
 ];
 
 export default function Services() {
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="bg-background py-16 sm:py-20 md:py-24">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent drop-shadow-sm">
-              Our Services
-            </h1>
-            <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto">
-              We offer a comprehensive range of digital services to help your business succeed online.
-              From web development to digital marketing, we've got you covered.
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* Hero Section：日式极简大图 Banner */}
+      <HeroBanner
+        badge="OUR SERVERS"
+        title="我们的服务"
+        description="定制设计、定制开发、运维服务与用户培训，为院校信息化提供完整支撑。"
+        primaryButton={{ text: '查看服务', href: '#service-list' }}
+        secondaryButton={{ text: '联系我们', href: '/contact' }}
+        image="/images/page-services.jpg"
+        scrollTarget="#service-list"
+      />
 
       {/* Services Grid */}
-      <section className="bg-muted/50">
+      <section id="service-list" className="scroll-mt-20 bg-muted/50 pb-10">
         <div className="container mx-auto px-4">
-          <ServicesGrid
-            title="What We Offer"
-            description="Explore our range of services designed to elevate your digital presence and drive business growth."
-          >
+          <ServicesGrid title="服务内容" description="从定制设计到用户培训，为院校信息化提供完整支撑。">
             {services.map((service, index) => (
               <ServiceCard
-                key={index}
+                key={service.title}
                 title={service.title}
                 description={service.description}
-                icon={<service.icon className="h-6 w-6" />}
+                icon={serviceIcons[service.icon]}
               />
             ))}
           </ServicesGrid>
         </div>
       </section>
 
-      {/* Features Section */}
+      {/* Process */}
       <section className="py-20">
         <div className="container mx-auto px-4">
           <div className="mb-12 text-center">
-            <h2 className="text-3xl font-bold tracking-tight mb-4">Our Approach</h2>
+            <h2 className="text-3xl font-bold tracking-tight mb-4">服务流程</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              We follow a proven methodology to deliver exceptional results for our clients.
+              从沟通到交付，每一个环节都围绕院校的实际使用场景展开。
             </p>
           </div>
-          
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-            {services.slice(0, 4).map((service, index) => (
-              <div key={index} className="bg-background rounded-lg border p-6 shadow-sm">
-                <h3 className="text-lg font-semibold mb-3">{service.title}</h3>
-                <ul className="space-y-2">
-                  {service.features.map((feature) => (
-                    <li key={feature} className="flex items-center text-sm">
-                      <div className="mr-2 h-1.5 w-1.5 rounded-full bg-primary" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+            {process.map((step, index) => (
+              <div key={step.title} className="bg-background rounded-lg border p-6 shadow-sm">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary mb-4 font-bold">
+                  {index + 1}
+                </div>
+                <h3 className="text-lg font-semibold mb-3">{step.title}</h3>
+                <p className="text-sm text-muted-foreground">{step.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Stats Section */}
       <StatsSection stats={stats} />
 
-      {/* CTA Section */}
       <CTASection
-        heading="Ready to Transform Your Business?"
-        description="Let's discuss how we can help you achieve your digital goals with our comprehensive service offerings."
-        badgeText="Expert Solutions"
+        icon={<Sparkles className="h-12 w-12 text-primary" />}
+        heading="想了解更多服务细节？"
+        description="欢迎与我们联系，我们会根据您的需求提供具体的方案说明。"
+        badgeText="定制设计与开发"
         primaryButton={{
-          text: "Get in Touch",
-          url: "/contact",
+          text: '联系我们',
+          url: '/contact',
           icon: <ArrowRight className="h-4 w-4" />,
         }}
-        secondaryButton={{
-          text: "View Our Work",
-          url: "/portfolio",
-        }}
+        secondaryButton={{ text: '查看产品', url: '/products' }}
       />
     </div>
   );

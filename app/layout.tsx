@@ -8,8 +8,9 @@ import { Footer } from '@/components/footer';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'SRweb - Professional Web Development Agency',
-  description: 'Transform your digital presence with SRweb. We create modern, high-performance websites and web applications tailored to your business needs.',
+  title: '世纪源创 – 职业教育过程管理',
+  description:
+    '世纪源创提供职业教育数字化系列产品：教务管理系统、院长助手、实习易、德育系统、校园报修系统等，助力职业教育过程管理。',
 };
 
 export default function RootLayout({
@@ -18,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <div className="flex min-h-screen flex-col">

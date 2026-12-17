@@ -10,6 +10,8 @@
 
 # next.js
 /.next/
+/.next-dev/
+/.next-prebuild-backup/
 /out/
 
 # production
@@ -33,3 +35,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local verify artifacts
+/.next-verify/
+/.next-cfbuild-2/
+/.build-cache-archive/
+/cf-build-tmp/
+next.config.verify.js

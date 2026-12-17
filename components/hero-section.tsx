@@ -24,6 +24,7 @@ interface HeroProps {
     };
   };
   title: string;
+  titleClassName?: string;
   description: string;
   actions: HeroAction[];
   image: {
@@ -36,6 +37,7 @@ interface HeroProps {
 export function HeroSection({
   badge,
   title,
+  titleClassName,
   description,
   actions,
   image,
@@ -73,7 +75,12 @@ export function HeroSection({
           )}
 
           {/* Title */}
-          <h1 className="relative z-10 inline-block bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-4xl font-semibold leading-tight text-transparent drop-shadow-2xl sm:text-6xl sm:leading-tight md:text-7xl md:leading-tight">
+          <h1
+            className={cn(
+              'relative z-10 inline-block bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-4xl font-semibold leading-tight text-transparent drop-shadow-2xl sm:text-6xl sm:leading-tight md:text-7xl md:leading-tight',
+              titleClassName
+            )}
+          >
             {title}
           </h1>
 

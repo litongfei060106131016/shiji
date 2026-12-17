@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ArrowRight } from "lucide-react"
 import { motion } from "framer-motion"
@@ -11,10 +12,12 @@ interface ServiceCardProps {
   icon?: React.ReactNode
   className?: string
   iconClassName?: string
+  href?: string
+  actionText?: string
 }
 
 const ServiceCard = React.forwardRef<HTMLDivElement, ServiceCardProps>(
-  ({ title, description, icon, className, iconClassName, ...props }, ref) => {
+  ({ title, description, icon, className, iconClassName, href, actionText, ...props }, ref) => {
     return (
       <motion.div
         ref={ref}
@@ -54,7 +57,13 @@ const ServiceCard = React.forwardRef<HTMLDivElement, ServiceCardProps>(
         <p className="mb-4 text-sm text-muted-foreground">{description}</p>
         
         <div className="mt-auto flex items-center text-sm font-medium text-primary">
-          <span className="mr-2">Learn more</span>
+          {href ? (
+            <Link href={href} className="mr-2 hover:underline">
+              {actionText || '了解更多'}
+            </Link>
+          ) : (
+            <span className="mr-2">{actionText || '了解更多'}</span>
+          )}
           <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
         </div>
       </motion.div>

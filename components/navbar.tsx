@@ -6,15 +6,15 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ModeToggle } from '@/components/mode-toggle';
-import { Menu, X, ChevronRight } from 'lucide-react';
+import { Menu, X, ChevronRight, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const navigation = [
-  { name: 'Home', href: '/' },
-  { name: 'Services', href: '/services' },
-  { name: 'Portfolio', href: '/portfolio' },
-  { name: 'About', href: '/about' },
-  { name: 'Contact', href: '/contact' },
+  { name: '首页', href: '/' },
+  { name: '产品', href: '/products' },
+  { name: '服务', href: '/services' },
+  { name: '帮助', href: '/help' },
+  { name: '联系', href: '/contact' },
 ];
 
 export function Navbar() {
@@ -22,7 +22,6 @@ export function Navbar() {
   const [scrolled, setScrolled] = React.useState(false);
   const pathname = usePathname();
 
-  // Handle scroll effect
   React.useEffect(() => {
     const handleScroll = () => {
       const isScrolled = window.scrollY > 10;
@@ -32,62 +31,85 @@ export function Navbar() {
     };
 
     window.addEventListener('scroll', handleScroll);
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [scrolled]);
 
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname.startsWith(href);
+
   return (
-    <header 
+    <header
       className={cn(
-        "sticky top-0 z-50 w-full transition-all duration-300",
-        scrolled 
-          ? "border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm" 
-          : "bg-background/50 backdrop-blur-none"
+        'sticky top-0 z-50 w-full border-b transition-all duration-300',
+        scrolled
+          ? 'bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm'
+          : 'bg-background/90 backdrop-blur-sm'
       )}
     >
       <nav className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex items-center space-x-2 group">
-          <span className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent transition-all duration-300 group-hover:from-primary/80 group-hover:to-primary">SRweb</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logo.png"
+            alt="世纪源创 Logo"
+            className="h-9 w-9 rounded-md object-contain"
+          />
+          <span className="flex flex-col leading-tight">
+            <span className="text-base font-bold text-foreground sm:text-lg">世纪源创</span>
+            <span className="hidden text-[10px] text-muted-foreground sm:block">职业教育过程管理</span>
+          </span>
         </Link>
 
         {/* Desktop navigation */}
         <div className="hidden md:flex md:gap-x-1">
-          {navigation.map((item, index) => (
+          {navigation.map((item) => (
             <Link
               key={item.name}
               href={item.href}
               className={cn(
                 'relative px-3 py-2 text-sm font-medium transition-colors rounded-md hover:bg-accent/50',
-                pathname === item.href
+                isActive(item.href)
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {pathname === item.href && (
+              {isActive(item.href) && (
                 <motion.span
                   className="absolute inset-0 rounded-md bg-primary/10 z-[-1]"
                   layoutId="navbar-active"
                   transition={{ type: 'spring', duration: 0.6 }}
                 />
               )}
-              {item.name}
+              <span className="flex items-center gap-1">
+                {item.name}
+                {item.name === '帮助' && <BookOpen className="h-3.5 w-3.5" />}
+              </span>
             </Link>
           ))}
         </div>
 
         <div className="flex items-center gap-4">
           <ModeToggle />
-          <Button className="hidden md:inline-flex group">
-            Get Started
-            <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+          <a
+            href="https://book.sjcode.cn/lhPFuUfLvM.php/index/login"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+          >
+            登录
+          </a>
+          <Button className="hidden md:inline-flex group rounded-md bg-foreground text-background hover:bg-foreground/90" asChild>
+            <Link href="/contact">
+              联系我们
+              <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
           </Button>
           <button
             type="button"
             className="md:hidden rounded-md p-1.5 hover:bg-accent/50 transition-colors"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
-            <span className="sr-only">Toggle menu</span>
+            <span className="sr-only">切换菜单</span>
             {mobileMenuOpen ? (
               <X className="h-5 w-5" />
             ) : (
@@ -99,7 +121,7 @@ export function Navbar() {
 
       {/* Mobile navigation */}
       {mobileMenuOpen && (
-        <motion.div 
+        <motion.div
           className="md:hidden"
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
@@ -118,7 +140,7 @@ export function Navbar() {
                   href={item.href}
                   className={cn(
                     'flex items-center py-2.5 text-base font-medium transition-colors rounded-md px-3',
-                    pathname === item.href
+                    isActive(item.href)
                       ? 'text-primary bg-primary/10'
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
                   )}
@@ -133,9 +155,11 @@ export function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: navigation.length * 0.05 }}
             >
-              <Button className="mt-4 w-full group">
-                Get Started
-                <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+              <Button className="mt-4 w-full group" asChild>
+                <Link href="/contact">
+                  联系我们
+                  <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
               </Button>
             </motion.div>
           </div>

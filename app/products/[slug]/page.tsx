@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { CTASection } from '@/components/ui/cta-section';
 import { HeroBanner } from '@/components/hero-banner';
 import { getProduct, productHeroImages, products } from '@/lib/site-data';
+import { assetPath } from '@/lib/asset-path';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -65,7 +66,7 @@ export default async function ProductDetail({ params }: PageProps) {
             </div>
             <div className="mt-8 overflow-hidden rounded-sm border bg-background">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={product.image} alt={`${product.name} 产品界面`} className="h-auto w-full object-cover" />
+              <img src={assetPath(product.image)} alt={`${product.name} 产品界面`} className="h-auto w-full object-cover" />
             </div>
           </div>
         </div>

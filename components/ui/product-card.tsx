@@ -7,6 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { assetPath } from '@/lib/asset-path';
 import { motion } from 'framer-motion';
 
 interface ProductCardProps {
@@ -41,7 +42,7 @@ export function ProductCard({
             <div className="relative h-48 w-full overflow-hidden bg-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={image}
+                src={assetPath(image)}
                 alt={title}
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"

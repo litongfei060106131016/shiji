@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ModeToggle } from '@/components/mode-toggle';
+import { assetPath } from '@/lib/asset-path';
 import { Menu, X, ChevronRight, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -50,7 +51,7 @@ export function Navbar() {
         <Link href="/" className="flex items-center space-x-2 group">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/logo.png"
+            src={assetPath('/images/logo.png')}
             alt="世纪源创 Logo"
             className="h-9 w-9 rounded-md object-contain"
           />

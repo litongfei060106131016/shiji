@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { assetPath } from '@/lib/asset-path';
 import { motion } from 'framer-motion';
 
 interface HeroBannerProps {
@@ -33,7 +34,7 @@ export function HeroBanner({
     <section className="relative isolate w-full overflow-hidden bg-slate-900 text-white">
       <div
         className="absolute inset-0 -z-20 bg-cover bg-center"
-        style={{ backgroundImage: `url(${image})` }}
+        style={{ backgroundImage: `url(${assetPath(image)})` }}
         aria-hidden="true"
       />
       <div className="absolute inset-0 -z-10 bg-slate-950/70" aria-hidden="true" />

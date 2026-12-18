@@ -35,6 +35,27 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: /shiji
 
+      - name: Generate directory-style routes
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+          # 让 /products/ 与 /products 两种 URL 都能访问
+          for f in os.listdir('out'):
+              if f.endswith('.html') and f not in ('index.html', '404.html', '500.html', '_not-found.html'):
+                  name = f[:-5]
+                  os.makedirs(os.path.join('out', name), exist_ok=True)
+                  shutil.copy(os.path.join('out', f), os.path.join('out', name, 'index.html'))
+          # 产品详情页：out/products/<slug>.html -> out/products/<slug>/index.html
+          pdir = os.path.join('out', 'products')
+          if os.path.isdir(pdir):
+              for f in os.listdir(pdir):
+                  if f.endswith('.html'):
+                      name = f[:-5]
+                      os.makedirs(os.path.join(pdir, name), exist_ok=True)
+                      shutil.copy(os.path.join(pdir, f), os.path.join(pdir, name, 'index.html'))
+          print('directory-style routes generated')
+          PY
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
         with:

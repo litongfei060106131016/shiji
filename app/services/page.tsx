@@ -36,8 +36,9 @@ export default function Services() {
         description="定制设计、定制开发、运维服务与用户培训，为院校信息化提供完整支撑。"
         primaryButton={{ text: '查看服务', href: '#service-list' }}
         secondaryButton={{ text: '联系我们', href: '/contact' }}
-        image="/images/page-services.jpg"
+        image="/images/page-products-focus.png"
         scrollTarget="#service-list"
+        overlayClassName="bg-slate-950/40"
       />
 
       {/* Services Grid */}

@@ -56,8 +56,9 @@ export default function Contact() {
         description="每个客户对我们都至关重要，您的需求是我们努力的动力！！"
         primaryButton={{ text: '发送需求', href: '#contact-form' }}
         secondaryButton={{ text: '查看帮助', href: '/help' }}
-        image="/images/page-contact.jpg"
+        image="/images/page-products-focus.png"
         scrollTarget="#contact-form"
+        overlayClassName="bg-slate-950/40"
       />
 
       {/* Contact Form & Info */}

@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { assetPath } from '@/lib/asset-path';
+import { HeroBanner } from '@/components/hero-banner';
 import { cn } from '@/lib/utils';
 import {
   Search,
@@ -135,24 +135,17 @@ export default function Help() {
 
   return (
     <div className="flex flex-col">
-      {/* 大标题区：沿用全站日式极简大图风格 */}
-      <section className="relative isolate w-full overflow-hidden bg-slate-900 text-white">
-        <div
-          className="absolute inset-0 -z-20 bg-cover bg-center"
-          style={{ backgroundImage: `url(${assetPath('/images/page-help.jpg')})` }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 -z-10 bg-slate-950/70" aria-hidden="true" />
-        <div className="container mx-auto flex min-h-[300px] flex-col items-center justify-center px-4 py-16 text-center sm:min-h-[340px]">
-          <span className="text-[11px] font-medium tracking-[0.24em] text-white/70">
-            HELP CENTER
-          </span>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">帮助中心</h1>
-          <p className="mt-4 text-sm text-white/80 sm:text-base">
-            按产品查找使用说明、常见问题与最佳实践
-          </p>
-        </div>
-      </section>
+      {/* Banner：与产品页一致的日式极简大图样式 */}
+      <HeroBanner
+        badge="HELP CENTER"
+        title="帮助中心"
+        description="按产品查找使用说明、常见问题与最佳实践，快速解决使用过程中的疑问。"
+        primaryButton={{ text: '查找帮助', href: '#help-content' }}
+        secondaryButton={{ text: '联系我们', href: '/contact' }}
+        image="/images/page-products-focus.png"
+        scrollTarget="#help-content"
+        overlayClassName="bg-slate-950/40"
+      />
 
       {/* 产品选择：选中后下方切换为对应产品的功能目录与帮助详情 */}
       <section className="border-b bg-muted/40" aria-label="选择产品">
@@ -182,7 +175,7 @@ export default function Help() {
       </section>
 
       {/* 左右结构：左侧功能目录 + 右侧产品帮助详情 */}
-      <section id="help-content" className="bg-muted/20 py-8 sm:py-10">
+      <section id="help-content" className="scroll-mt-20 bg-muted/20 py-8 sm:py-10">
         <div className="container mx-auto px-4">
           <div className="grid overflow-hidden rounded-sm border bg-background lg:grid-cols-[300px_minmax(0,1fr)]">
             {/* 左侧：功能目录 */}

@@ -28,8 +28,9 @@ export default function Products() {
         description="北京世纪源创数字科技有限公司，专注于职业教育过程管理产品研发与服务，覆盖教学教务、学生管理、校务办公等核心场景。"
         primaryButton={{ text: '查看产品', href: '#product-list' }}
         secondaryButton={{ text: '预约演示', href: '/contact' }}
-        image="/images/page-products.jpg"
+        image="/images/page-products-focus.png"
         scrollTarget="#product-list"
+        overlayClassName="bg-slate-950/40"
       />
 
       {/* Category filter */}

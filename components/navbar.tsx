@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ModeToggle } from '@/components/mode-toggle';
+import { useAuth } from '@/components/auth-provider';
 import { assetPath } from '@/lib/asset-path';
 import { Menu, X, ChevronRight, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -22,6 +23,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   const pathname = usePathname();
+  const { loggedIn, openLogin, logout } = useAuth();
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -37,6 +39,17 @@ export function Navbar() {
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
+
+  // 点击导航「帮助」时，未登录先弹出登录请求对话框，登录成功后跳转帮助中心
+  const handleNavClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (href === '/help' && !loggedIn) {
+      event.preventDefault();
+      openLogin('/help');
+    }
+  };
 
   return (
     <header
@@ -67,6 +80,7 @@ export function Navbar() {
             <Link
               key={item.name}
               href={item.href}
+              onClick={(event) => handleNavClick(event, item.href)}
               className={cn(
                 'relative px-3 py-2 text-sm font-medium transition-colors rounded-md hover:bg-accent/50',
                 isActive(item.href)
@@ -91,14 +105,24 @@ export function Navbar() {
 
         <div className="flex items-center gap-4">
           <ModeToggle />
-          <a
-            href="https://book.sjcode.cn/lhPFuUfLvM.php/index/login"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
-          >
-            登录
-          </a>
+          {loggedIn ? (
+            <button
+              type="button"
+              onClick={logout}
+              title="点击退出登录"
+              className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+            >
+              退出登录
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openLogin()}
+              className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+            >
+              登录
+            </button>
+          )}
           <Button className="hidden md:inline-flex group rounded-md bg-foreground text-background hover:bg-foreground/90" asChild>
             <Link href="/contact">
               联系我们
@@ -139,18 +163,67 @@ export function Navbar() {
               >
                 <Link
                   href={item.href}
+                  onClick={(event) => {
+                    handleNavClick(event, item.href);
+                    setMobileMenuOpen(false);
+                  }}
                   className={cn(
                     'flex items-center py-2.5 text-base font-medium transition-colors rounded-md px-3',
                     isActive(item.href)
                       ? 'text-primary bg-primary/10'
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
                   )}
-                  onClick={() => setMobileMenuOpen(false)}
                 >
                   {item.name}
                 </Link>
               </motion.div>
             ))}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: navigation.length * 0.05 }}
+              className="flex flex-wrap items-center gap-3 px-3 pt-4 text-sm"
+            >
+              {loggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  退出登录
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      openLogin();
+                    }}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    登录
+                  </button>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    注册
+                  </Link>
+                  <Link
+                    href="/forgot-password"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    忘记密码
+                  </Link>
+                </>
+              )}
+            </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

@@ -136,6 +136,18 @@ export function Footer() {
                   <span>联系我们</span>
                 </Link>
               </li>
+              <li>
+                <Link href="/register" className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 group">
+                  <span className="w-1 h-1 rounded-full bg-primary/70 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <span>注册账号</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/forgot-password" className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 group">
+                  <span className="w-1 h-1 rounded-full bg-primary/70 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <span>找回密码</span>
+                </Link>
+              </li>
             </ul>
           </motion.div>
 

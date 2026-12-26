@@ -2,38 +2,87 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { HeroBanner } from '@/components/hero-banner';
+import { assetPath } from '@/lib/asset-path';
+import { cn } from '@/lib/utils';
 import {
   Search,
-  ChevronDown,
   ChevronRight,
-  BookOpen,
-  FileText,
+  ChevronDown,
   HelpCircle,
   ArrowRight,
+  FileText,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
-import { helpDocs, productGroups } from '@/lib/site-data';
+import { getHelpDoc, products } from '@/lib/site-data';
+
+// 产品选择条的展示顺序与简称（与原型草图一致：教务系统在前）
+const productOrder = [
+  'teaching-affairs',
+  'course-archive',
+  'document-review',
+  'lab-booking',
+  'easy-intern',
+  'assistant-dean',
+  'moral-education',
+  'teacher-ethics',
+  'repair-reporting',
+  'hr-management',
+];
+
+const productShortNames: Record<string, string> = {
+  'teaching-affairs': '教务系统',
+  'course-archive': '课程档案系统',
+  'document-review': '文件评审系统',
+  'lab-booking': '实验室预约系统',
+  'easy-intern': '实习管理系统',
+  'assistant-dean': '院长助手',
+  'moral-education': '学生德育系统',
+  'teacher-ethics': '师德师风系统',
+  'repair-reporting': '校园报修系统',
+  'hr-management': '人力资源系统',
+};
+
+const helpProducts = productOrder
+  .map((slug) => products.find((p) => p.slug === slug))
+  .filter((p): p is (typeof products)[number] => Boolean(p));
+
+/** 关键词高亮：用于右侧帮助内容搜索 */
+function Highlight({ text, keyword }: { text: string; keyword: string }) {
+  const q = keyword.trim();
+  if (!q) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'));
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.toLowerCase() === q.toLowerCase() ? (
+          <mark key={index} className="bg-amber-200/80 px-0.5 text-foreground">
+            {part}
+          </mark>
+        ) : (
+          <React.Fragment key={index}>{part}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
 
 export default function Help() {
-  const [activeSlug, setActiveSlug] = React.useState(helpDocs[0].slug);
-  const [query, setQuery] = React.useState('');
-  const [openGroups, setOpenGroups] = React.useState<string[]>(
-    productGroups.map((group) => group.name)
-  );
+  const [selectedSlug, setSelectedSlug] = React.useState(helpProducts[0].slug);
+  const [activeSectionIndex, setActiveSectionIndex] = React.useState(0);
+  const [featureQuery, setFeatureQuery] = React.useState('');
+  const [contentQuery, setContentQuery] = React.useState('');
 
-  // 支持 /help?doc=slug 与 /help#slug 直达指定文档
+  // 兼容旧链接 /help?doc=slug 与 /help#slug 直达指定产品
   React.useEffect(() => {
     const pick = () => {
       const params = new URLSearchParams(window.location.search);
-      const target = params.get('doc') || window.location.hash.replace('#', '');
-      if (target && helpDocs.some((doc) => doc.slug === target)) {
-        setActiveSlug(target);
+      const target =
+        params.get('product') || params.get('doc') || window.location.hash.replace('#', '');
+      if (target && helpProducts.some((p) => p.slug === target)) {
+        setSelectedSlug(target);
+        setActiveSectionIndex(0);
       }
     };
     pick();
@@ -41,209 +90,255 @@ export default function Help() {
     return () => window.removeEventListener('hashchange', pick);
   }, []);
 
-  const visibleDocs = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return helpDocs;
-    return helpDocs.filter((doc) => {
-      const haystack = [
-        doc.title,
-        doc.product,
-        doc.summary,
-        ...doc.sections.map((section) => `${section.heading} ${section.body || ''} ${(section.steps || []).join(' ')}`),
-        ...(doc.faq || []).map((item) => `${item.q} ${item.a}`),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [query]);
+  const currentProduct = helpProducts.find((p) => p.slug === selectedSlug) || helpProducts[0];
+  const doc = getHelpDoc(selectedSlug) || getHelpDoc(helpProducts[0].slug)!;
+  const shortName = productShortNames[selectedSlug] || currentProduct.name;
 
-  const currentDoc =
-    visibleDocs.find((doc) => doc.slug === activeSlug) || visibleDocs[0];
+  // 左侧功能目录：按当前产品的帮助章节生成，可按「搜索功能」过滤
+  const visibleSections = React.useMemo(() => {
+    const q = featureQuery.trim().toLowerCase();
+    return doc.sections
+      .map((section, index) => ({ ...section, index }))
+      .filter((section) => {
+        if (!q) return true;
+        return `${section.heading} ${section.body || ''} ${(section.steps || []).join(' ')}`
+          .toLowerCase()
+          .includes(q);
+      });
+  }, [doc, featureQuery]);
 
-  const toggleGroup = (name: string) => {
-    setOpenGroups((prev) =>
-      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
+  // 右侧详情：按「搜索内容」过滤章节并高亮关键词
+  const detailSections = React.useMemo(() => {
+    const q = contentQuery.trim().toLowerCase();
+    if (!q) return doc.sections;
+    return doc.sections.filter((section) =>
+      `${section.heading} ${section.body || ''} ${(section.steps || []).join(' ')}`
+        .toLowerCase()
+        .includes(q)
     );
+  }, [doc, contentQuery]);
+
+  const activeSection = doc.sections[activeSectionIndex];
+
+  const selectProduct = (slug: string) => {
+    setSelectedSlug(slug);
+    setActiveSectionIndex(0);
+    setFeatureQuery('');
+    setContentQuery('');
+  };
+
+  const scrollToSection = (index: number) => {
+    setActiveSectionIndex(index);
+    const el = document.getElementById(`help-section-${doc.slug}-${index}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
     <div className="flex flex-col">
-      {/* Hero：日式极简大图 Banner */}
-      <HeroBanner
-        badge="HELP CENTER"
-        title="帮助中心"
-        description="按产品查找使用说明，或输入关键词快速定位问题。"
-        primaryButton={{ text: "联系我们", href: "/contact" }}
-        secondaryButton={{ text: "查看产品", href: "/products" }}
-        image="/images/page-help.jpg"
-        scrollTarget="#help-search"
-      />
+      {/* 大标题区：沿用全站日式极简大图风格 */}
+      <section className="relative isolate w-full overflow-hidden bg-slate-900 text-white">
+        <div
+          className="absolute inset-0 -z-20 bg-cover bg-center"
+          style={{ backgroundImage: `url(${assetPath('/images/page-help.jpg')})` }}
+          aria-hidden="true"
+        />
+        <div className="absolute inset-0 -z-10 bg-slate-950/70" aria-hidden="true" />
+        <div className="container mx-auto flex min-h-[300px] flex-col items-center justify-center px-4 py-16 text-center sm:min-h-[340px]">
+          <span className="text-[11px] font-medium tracking-[0.24em] text-white/70">
+            HELP CENTER
+          </span>
+          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">帮助中心</h1>
+          <p className="mt-4 text-sm text-white/80 sm:text-base">
+            按产品查找使用说明、常见问题与最佳实践
+          </p>
+        </div>
+      </section>
 
-      {/* Search */}
-      <section id="help-search" className="scroll-mt-20 border-b bg-muted/30 py-10 sm:py-12">
+      {/* 产品选择：选中后下方切换为对应产品的功能目录与帮助详情 */}
+      <section className="border-b bg-muted/40" aria-label="选择产品">
         <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="relative mx-auto max-w-2xl">
-              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索产品、功能或问题，例如：排课、签到、VPN"
-                className="h-14 rounded-full bg-background pl-12 pr-4 text-base shadow-sm"
-                aria-label="搜索帮助文档"
-              />
-            </div>
-            {query && (
-              <p className="mt-3 text-sm text-muted-foreground">
-                找到 {visibleDocs.length} 篇相关文档
-              </p>
-            )}
+          <div className="flex items-center gap-2 overflow-x-auto py-4">
+            {helpProducts.map((product) => {
+              const name = productShortNames[product.slug] || product.name;
+              const isSelected = product.slug === selectedSlug;
+              return (
+                <button
+                  key={product.slug}
+                  type="button"
+                  onClick={() => selectProduct(product.slug)}
+                  className={cn(
+                    'shrink-0 rounded-sm border px-4 py-2 text-sm font-medium transition-colors',
+                    isSelected
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-background text-muted-foreground hover:border-foreground/40 hover:text-foreground'
+                  )}
+                >
+                  {name}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Docs layout: left product tree + right article */}
-      <section className="py-10">
-        <div className="container mx-auto grid gap-8 px-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-          {/* Left: product directory tree */}
-          <aside className="lg:sticky lg:top-24 lg:self-start">
-            <Card className="overflow-hidden p-4">
-              <div className="mb-4 flex items-center gap-2 px-1">
-                <BookOpen className="h-5 w-5 text-primary" />
-                <h2 className="text-base font-semibold">产品目录</h2>
+      {/* 左右结构：左侧功能目录 + 右侧产品帮助详情 */}
+      <section id="help-content" className="bg-muted/20 py-8 sm:py-10">
+        <div className="container mx-auto px-4">
+          <div className="grid overflow-hidden rounded-sm border bg-background lg:grid-cols-[300px_minmax(0,1fr)]">
+            {/* 左侧：功能目录 */}
+            <aside className="flex flex-col border-b lg:border-b-0 lg:border-r">
+              <div className="border-b p-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={featureQuery}
+                    onChange={(event) => setFeatureQuery(event.target.value)}
+                    placeholder="搜索功能"
+                    className="h-10 rounded-sm bg-muted/40 pl-9 text-sm"
+                    aria-label="搜索功能目录"
+                  />
+                </div>
               </div>
-              <nav className="space-y-1">
-                {productGroups.map((group) => {
-                  const groupDocs = visibleDocs.filter((doc) => group.slugs.includes(doc.slug));
-                  if (groupDocs.length === 0) return null;
-                  const isOpen = openGroups.includes(group.name);
-                  return (
-                    <div key={group.name}>
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup(group.name)}
-                        className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm font-medium text-foreground hover:bg-accent/50"
-                      >
-                        <span className="flex items-center gap-2">
-                          {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                          {group.name}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{groupDocs.length}</span>
-                      </button>
-                      {isOpen && (
-                        <div className="ml-4 border-l pl-2">
-                          {groupDocs.map((doc) => (
-                            <button
-                              key={doc.slug}
-                              type="button"
-                              onClick={() => setActiveSlug(doc.slug)}
-                              className={cn(
-                                'flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors',
-                                currentDoc?.slug === doc.slug
-                                  ? 'bg-primary/10 font-medium text-primary'
-                                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                              )}
-                            >
-                              <FileText className="mt-0.5 h-4 w-4 shrink-0" />
-                              <span>{doc.product}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                {visibleDocs.length === 0 && (
-                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                    没有匹配的文档
+              <nav className="max-h-[680px] flex-1 overflow-y-auto p-3" aria-label="功能目录">
+                {visibleSections.length > 0 ? (
+                  <ul className="space-y-1">
+                    {visibleSections.map((section) => {
+                      const isActive = section.index === activeSectionIndex;
+                      return (
+                        <li key={section.heading}>
+                          <button
+                            type="button"
+                            onClick={() => scrollToSection(section.index)}
+                            className={cn(
+                              'flex w-full items-center gap-2 rounded-sm px-3 py-2.5 text-left text-sm transition-colors',
+                              isActive
+                                ? 'bg-primary/10 font-medium text-primary'
+                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                            )}
+                          >
+                            <FileText className="h-4 w-4 shrink-0" />
+                            <span className="truncate">
+                              <Highlight text={section.heading} keyword={featureQuery} />
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+                    没有匹配的功能
                   </p>
                 )}
               </nav>
-            </Card>
-          </aside>
+            </aside>
 
-          {/* Right: help detail */}
-          <div>
-            {currentDoc ? (
-              <motion.div
-                key={currentDoc.slug}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-              >
-                <Card className="p-6 sm:p-8">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Badge variant="secondary">{currentDoc.product}</Badge>
-                    <span className="text-sm text-muted-foreground">使用说明</span>
-                  </div>
-                  <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-                    {currentDoc.title}
+            {/* 右侧：帮助详情 */}
+            <div className="flex min-w-0 flex-col">
+              {/* 顶部栏：面包屑 + 搜索内容 */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/20 px-5 py-3 sm:px-8">
+                <nav className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground" aria-label="面包屑">
+                  <Link href="/" className="hover:text-foreground">
+                    首页
+                  </Link>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                  <Link href="/help" className="hover:text-foreground">
+                    帮助中心
+                  </Link>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                  <span className="text-foreground">{shortName}</span>
+                  {activeSection && (
+                    <>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                      <span className="max-w-[220px] truncate text-foreground">
+                        {activeSection.heading}
+                      </span>
+                    </>
+                  )}
+                </nav>
+                <div className="relative w-full sm:w-56">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={contentQuery}
+                    onChange={(event) => setContentQuery(event.target.value)}
+                    placeholder="搜索内容"
+                    className="h-9 rounded-sm bg-background pl-9 text-sm"
+                    aria-label="搜索帮助内容"
+                  />
+                </div>
+              </div>
+
+              {/* 详情正文 */}
+              <div className="max-h-[680px] overflow-y-auto p-6 sm:p-8">
+                <motion.div
+                  key={selectedSlug}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <p className="text-xs font-medium tracking-[0.18em] text-primary">
+                    {currentProduct.category}
+                  </p>
+                  <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                    <Highlight text={doc.title} keyword={contentQuery} />
                   </h2>
-                  <p className="mt-4 leading-7 text-muted-foreground">{currentDoc.summary}</p>
+                  <p className="mt-4 leading-7 text-muted-foreground">
+                    <Highlight text={doc.summary} keyword={contentQuery} />
+                  </p>
 
-                  {/* In-article table of contents */}
-                  <div className="mt-8 rounded-lg border bg-muted/40 p-5">
-                    <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                      <BookOpen className="h-4 w-4 text-primary" />
-                      本文目录
-                    </div>
-                    <div className="flex flex-wrap gap-x-5 gap-y-2">
-                      {currentDoc.sections.map((section) => (
-                        <a
-                          key={section.heading}
-                          href={`#section-${currentDoc.slug}-${currentDoc.sections.indexOf(section)}`}
-                          className="text-sm text-muted-foreground hover:text-primary hover:underline"
-                        >
-                          {section.heading}
-                        </a>
-                      ))}
-                    </div>
+                  <div className="mt-8 space-y-9">
+                    {detailSections.length > 0 ? (
+                      detailSections.map((section) => {
+                        const index = doc.sections.findIndex((s) => s.heading === section.heading);
+                        return (
+                          <section
+                            key={section.heading}
+                            id={`help-section-${doc.slug}-${index}`}
+                            className="scroll-mt-6"
+                          >
+                            <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-xs font-semibold text-primary">
+                                {index + 1}
+                              </span>
+                              <Highlight text={section.heading} keyword={contentQuery} />
+                            </h3>
+                            {section.body && (
+                              <p className="leading-8 text-muted-foreground">
+                                <Highlight text={section.body} keyword={contentQuery} />
+                              </p>
+                            )}
+                            {section.steps && (
+                              <ul className="mt-3 space-y-2">
+                                {section.steps.map((step) => (
+                                  <li
+                                    key={step}
+                                    className="rounded-sm border bg-muted/20 px-4 py-2.5 text-sm leading-7 text-foreground/80"
+                                  >
+                                    <Highlight text={step} keyword={contentQuery} />
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </section>
+                        );
+                      })
+                    ) : (
+                      <p className="py-8 text-center text-sm text-muted-foreground">
+                        没有找到包含「{contentQuery}」的帮助内容
+                      </p>
+                    )}
                   </div>
 
-                  {/* Sections */}
-                  <div className="mt-8 space-y-10">
-                    {currentDoc.sections.map((section, index) => (
-                      <section
-                        key={section.heading}
-                        id={`section-${currentDoc.slug}-${index}`}
-                        className="scroll-mt-24"
-                      >
-                        <h3 className="mb-3 text-xl font-semibold tracking-tight">
-                          {section.heading}
-                        </h3>
-                        {section.body && (
-                          <p className="leading-8 text-muted-foreground">{section.body}</p>
-                        )}
-                        {section.steps && (
-                          <ul className="mt-3 space-y-2.5">
-                            {section.steps.map((step, stepIndex) => (
-                              <li
-                                key={step}
-                                className="flex gap-3 rounded-md border bg-background/60 p-3 text-sm leading-7"
-                              >
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                                  {stepIndex + 1}
-                                </span>
-                                <span className="text-foreground/80">{step}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </section>
-                    ))}
-                  </div>
-
-                  {/* FAQ */}
-                  {currentDoc.faq && currentDoc.faq.length > 0 && (
-                    <div className="mt-12 border-t pt-8">
-                      <div className="mb-5 flex items-center gap-2">
+                  {/* 常见问题 */}
+                  {doc.faq && doc.faq.length > 0 && !contentQuery && (
+                    <div className="mt-10 border-t pt-8">
+                      <div className="mb-4 flex items-center gap-2">
                         <HelpCircle className="h-5 w-5 text-primary" />
-                        <h3 className="text-xl font-semibold">常见问题</h3>
+                        <h3 className="text-lg font-semibold">常见问题</h3>
                       </div>
-                      <div className="space-y-4">
-                        {currentDoc.faq.map((item) => (
-                          <div key={item.q} className="rounded-lg bg-muted/40 p-4">
+                      <div className="space-y-3">
+                        {doc.faq.map((item) => (
+                          <div key={item.q} className="rounded-sm bg-muted/40 p-4">
                             <p className="font-medium">{item.q}</p>
                             <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.a}</p>
                           </div>
@@ -253,29 +348,29 @@ export default function Help() {
                   )}
 
                   <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
-                    <Link href={`/products/${currentDoc.slug}`} className="text-sm text-primary hover:underline">
-                      查看对应产品详情 →
+                    <Link
+                      href={`/products/${currentProduct.slug}`}
+                      className="text-sm text-primary hover:underline"
+                    >
+                      查看「{currentProduct.name}」产品详情 →
                     </Link>
-                    <Button size="sm" asChild>
+                    <Button size="sm" variant="outline" asChild>
                       <Link href="/contact">
                         仍有问题？联系我们
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                     </Button>
                   </div>
-                </Card>
-              </motion.div>
-            ) : (
-              <Card className="flex min-h-[400px] flex-col items-center justify-center p-10 text-center">
-                <Search className="mb-4 h-10 w-10 text-muted-foreground" />
-                <h2 className="text-xl font-semibold">没有找到相关文档</h2>
-                <p className="mt-2 text-muted-foreground">试试更短的关键词，或直接联系我们获取帮助。</p>
-                <Button className="mt-6" asChild>
-                  <Link href="/contact">联系我们</Link>
-                </Button>
-              </Card>
-            )}
+                </motion.div>
+              </div>
+            </div>
           </div>
+
+          {/* 折叠目录提示（仅移动端无需，保留统一结构） */}
+          <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ChevronDown className="h-3.5 w-3.5" />
+            点击上方产品标签切换帮助文档，点击左侧功能目录可快速定位章节。
+          </p>
         </div>
       </section>
     </div>

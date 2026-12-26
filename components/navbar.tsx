@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useAuth } from '@/components/auth-provider';
 import { assetPath } from '@/lib/asset-path';
-import { Menu, X, ChevronRight, BookOpen } from 'lucide-react';
+import { Menu, X, ChevronRight, BookOpen, LayoutDashboard } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const navigation = [
@@ -105,6 +105,18 @@ export function Navbar() {
 
         <div className="flex items-center gap-4">
           <ModeToggle />
+          <Link
+            href="/admin"
+            className={cn(
+              'hidden text-sm font-medium transition-colors md:inline-flex items-center gap-1.5',
+              pathname === '/admin'
+                ? 'text-primary'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            管理后台
+          </Link>
           {loggedIn ? (
             <button
               type="button"
@@ -229,12 +241,20 @@ export function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: navigation.length * 0.05 }}
             >
-              <Button className="mt-4 w-full group" asChild>
-                <Link href="/contact">
-                  联系我们
-                  <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </Link>
-              </Button>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button className="w-full group" asChild>
+                  <Link href="/admin">
+                    <LayoutDashboard className="mr-1.5 h-4 w-4" />
+                    管理后台
+                  </Link>
+                </Button>
+                <Button className="w-full group" variant="outline" asChild>
+                  <Link href="/contact">
+                    联系我们
+                    <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </Link>
+                </Button>
+              </div>
             </motion.div>
           </div>
         </motion.div>

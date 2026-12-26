@@ -5,6 +5,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { assetPath } from '@/lib/asset-path';
+import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 
 interface HeroBannerProps {
@@ -15,6 +16,10 @@ interface HeroBannerProps {
   secondaryButton: { text: string; href: string };
   image: string;
   scrollTarget?: string;
+  /** 是否铺满第一屏（扣除顶部 4rem 导航栏高度） */
+  fullScreen?: boolean;
+  /** 自定义遮罩深浅，便于浅色插画保留细节 */
+  overlayClassName?: string;
 }
 
 /**
@@ -29,6 +34,8 @@ export function HeroBanner({
   secondaryButton,
   image,
   scrollTarget = '#content',
+  fullScreen = false,
+  overlayClassName = 'bg-slate-950/70',
 }: HeroBannerProps) {
   return (
     <section className="relative isolate w-full overflow-hidden bg-slate-900 text-white">
@@ -37,13 +44,20 @@ export function HeroBanner({
         style={{ backgroundImage: `url(${assetPath(image)})` }}
         aria-hidden="true"
       />
-      <div className="absolute inset-0 -z-10 bg-slate-950/70" aria-hidden="true" />
+      <div className={cn('absolute inset-0 -z-10', overlayClassName)} aria-hidden="true" />
       <div
         className="absolute inset-0 -z-10 bg-gradient-to-b from-slate-950/30 via-transparent to-slate-950/60"
         aria-hidden="true"
       />
 
-      <div className="container mx-auto flex min-h-[540px] flex-col items-center justify-center px-4 py-24 text-center sm:min-h-[600px]">
+      <div
+        className={cn(
+          'container mx-auto flex flex-col items-center justify-center px-4 text-center',
+          fullScreen
+            ? 'min-h-[calc(100vh-4rem)] py-14 supports-[min-height:100svh]:min-h-[calc(100svh-4rem)]'
+            : 'min-h-[540px] py-24 sm:min-h-[600px]'
+        )}
+      >
         {badge && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}

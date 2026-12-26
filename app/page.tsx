@@ -43,8 +43,10 @@ export default function Home() {
         description="师德师风系统、实习易系统、学生德育系统、院长助手过程管理系统、校园报修管理系统、教务管理系统、考务管理系统、作业系统、校友系统…"
         primaryButton={{ text: '所有产品', href: '/products' }}
         secondaryButton={{ text: '联系我们', href: '/contact' }}
-        image="/images/page-home.jpg"
+        image="/images/page-home-focus.png"
         scrollTarget="#home-products"
+        fullScreen
+        overlayClassName="bg-slate-950/45"
       />
 
       {/* Our Products */}

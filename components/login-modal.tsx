@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { SlideUnlock } from '@/components/slide-unlock';
+import { DEMO_PASSWORD, DEMO_USERNAME } from '@/lib/demo-auth';
 
 interface LoginModalProps {
   open: boolean;
@@ -25,9 +26,16 @@ export function LoginModal({ open, onOpenChange, onSuccess }: LoginModalProps) {
     if (open) {
       const savedName =
         typeof window !== 'undefined' ? window.localStorage.getItem('sjcode_remembered_user') || '' : '';
-      setUsername(savedName);
-      setPassword('');
-      setRemember(Boolean(savedName));
+      if (savedName) {
+        setUsername(savedName);
+        setPassword('');
+        setRemember(true);
+      } else {
+        // 默认填入演示账号密码，方便直接登录体验帮助中心
+        setUsername(DEMO_USERNAME);
+        setPassword(DEMO_PASSWORD);
+        setRemember(true);
+      }
       setUnlocked(false);
       setError('');
     }
@@ -135,7 +143,19 @@ export function LoginModal({ open, onOpenChange, onSuccess }: LoginModalProps) {
           </button>
         </form>
 
-        <div className="mt-6 flex items-center justify-between text-xs text-neutral-600">
+        <button
+          type="button"
+          onClick={() => {
+            setUsername(DEMO_USERNAME);
+            setPassword(DEMO_PASSWORD);
+            setError('');
+          }}
+          className="mt-4 w-full text-center text-[11px] text-neutral-400 transition-colors hover:text-[#2f70f0]"
+        >
+          演示账号：{DEMO_USERNAME} / {DEMO_PASSWORD}（点击填入）
+        </button>
+
+        <div className="mt-4 flex items-center justify-between text-xs text-neutral-600">
           <Link
             href="/register"
             onClick={() => onOpenChange(false)}

@@ -2,14 +2,17 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import type { CloudSession, CloudUser } from '@tencent-ai/workbuddy-cloud-sdk';
+import { cloud } from '@/lib/cloud';
 import { LoginModal } from '@/components/login-modal';
 
 interface AuthContextValue {
   loggedIn: boolean;
-  username: string;
+  user: CloudUser | null;
+  displayName: string;
+  loading: boolean;
   openLogin: (redirectTo?: string) => void;
-  login: (name: string, remember?: boolean) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -21,82 +24,84 @@ export function useAuth() {
 }
 
 /**
- * 全局登录状态与登录弹窗控制（静态站点演示：状态保存在浏览器本地）
+ * 全局真实登录态：由 WorkBuddy Cloud Auth 会话驱动，不再使用本地模拟凭据
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [loggedIn, setLoggedIn] = React.useState(false);
-  const [username, setUsername] = React.useState('');
+  const [session, setSession] = React.useState<CloudSession | null>(null);
+  const [loading, setLoading] = React.useState(true);
   const [modalOpen, setModalOpen] = React.useState(false);
+  const modalOpenRef = React.useRef(false);
   const redirectRef = React.useRef<string | undefined>(undefined);
 
   React.useEffect(() => {
-    try {
-      setLoggedIn(window.localStorage.getItem('sjcode_logged_in') === '1');
-      setUsername(window.localStorage.getItem('sjcode_username') || '');
-    } catch {
-      // 忽略隐私模式下的本地存储异常
-    }
-  }, []);
+    modalOpenRef.current = modalOpen;
+  }, [modalOpen]);
 
-  const login = React.useCallback((name: string, remember = false) => {
-    setLoggedIn(true);
-    setUsername(name);
-    try {
-      window.localStorage.setItem('sjcode_logged_in', '1');
-      window.localStorage.setItem('sjcode_username', name);
-      if (remember) {
-        window.localStorage.setItem('sjcode_remembered_user', name);
-      } else {
-        window.localStorage.removeItem('sjcode_remembered_user');
+  React.useEffect(() => {
+    let active = true;
+    const unsubscribe = cloud.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      setLoading(false);
+      if (nextSession && modalOpenRef.current) {
+        modalOpenRef.current = false;
+        setModalOpen(false);
+        if (redirectRef.current) {
+          router.push(redirectRef.current);
+          redirectRef.current = undefined;
+        }
       }
-    } catch {
-      // 忽略本地存储异常
-    }
-  }, []);
+    });
 
-  const logout = React.useCallback(() => {
-    setLoggedIn(false);
-    setUsername('');
-    try {
-      window.localStorage.removeItem('sjcode_logged_in');
-      window.localStorage.removeItem('sjcode_username');
-      window.localStorage.removeItem('sjcode_remembered_user');
-    } catch {
-      // 忽略本地存储异常
-    }
-  }, []);
+    cloud.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (!error) setSession(data);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [router]);
 
   const openLogin = React.useCallback((redirectTo?: string) => {
     redirectRef.current = redirectTo;
     setModalOpen(true);
   }, []);
 
-  const handleSuccess = React.useCallback(
-    (name: string, remember: boolean) => {
-      login(name, remember);
+  const logout = React.useCallback(async () => {
+    const { error } = await cloud.auth.signOut();
+    if (!error) {
+      setSession(null);
       setModalOpen(false);
-      if (redirectRef.current) {
-        router.push(redirectRef.current);
-        redirectRef.current = undefined;
-      }
-    },
-    [login, router]
-  );
+    }
+  }, []);
+
+  const user = session?.user ?? null;
+  const displayName =
+    user?.name ||
+    user?.email ||
+    user?.phone ||
+    '用户';
 
   const value = React.useMemo(
-    () => ({ loggedIn, username, openLogin, login, logout }),
-    [loggedIn, username, openLogin, login, logout]
+    () => ({
+      loggedIn: Boolean(session?.user),
+      user,
+      displayName,
+      loading,
+      openLogin,
+      logout,
+    }),
+    [session, user, displayName, loading, openLogin, logout]
   );
 
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <LoginModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onSuccess={handleSuccess}
-      />
+      <LoginModal open={modalOpen} onOpenChange={setModalOpen} />
     </AuthContext.Provider>
   );
 }

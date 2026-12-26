@@ -4,41 +4,35 @@ import * as React from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { SlideUnlock } from '@/components/slide-unlock';
-import { DEMO_PASSWORD, DEMO_USERNAME } from '@/lib/demo-auth';
+import { cloud } from '@/lib/cloud';
+import { formatAuthError } from '@/lib/auth-error';
 
 interface LoginModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (username: string, remember: boolean) => void;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^1\d{10}$/;
+
 /**
- * 帮助中心登录请求弹窗：半透明遮罩 + 圆角白色卡片 + 滑动解锁
+ * 帮助中心登录弹窗：半透明遮罩 + 圆角白色卡片 + 滑动解锁 + 云端真实密码登录
  */
-export function LoginModal({ open, onOpenChange, onSuccess }: LoginModalProps) {
-  const [username, setUsername] = React.useState('');
+export function LoginModal({ open, onOpenChange }: LoginModalProps) {
+  const [account, setAccount] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [remember, setRemember] = React.useState(false);
   const [unlocked, setUnlocked] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
 
   React.useEffect(() => {
-    if (open) {
-      const savedName =
-        typeof window !== 'undefined' ? window.localStorage.getItem('sjcode_remembered_user') || '' : '';
-      if (savedName) {
-        setUsername(savedName);
-        setPassword('');
-        setRemember(true);
-      } else {
-        // 默认填入演示账号密码，方便直接登录体验帮助中心
-        setUsername(DEMO_USERNAME);
-        setPassword(DEMO_PASSWORD);
-        setRemember(true);
-      }
-      setUnlocked(false);
-      setError('');
-    }
+    if (!open) return;
+    setAccount(window.localStorage.getItem('sjcode_last_account') || '');
+    setPassword('');
+    setRemember(Boolean(window.localStorage.getItem('sjcode_last_account')));
+    setUnlocked(false);
+    setError('');
   }, [open]);
 
   React.useEffect(() => {
@@ -57,18 +51,47 @@ export function LoginModal({ open, onOpenChange, onSuccess }: LoginModalProps) {
 
   if (!open) return null;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!unlocked) {
       setError('请先向右滑动完成解锁验证');
       return;
     }
-    if (!username.trim() || !password.trim()) {
-      setError('请输入用户名和密码');
+    const identifier = account.trim().replace(/[\s-]/g, '');
+    if (!identifier || !password.trim()) {
+      setError('请输入邮箱/手机号和密码');
       return;
     }
+
+    setSubmitting(true);
     setError('');
-    onSuccess(username.trim(), remember);
+    try {
+      const credentials = EMAIL_RE.test(identifier)
+        ? { email: identifier, password }
+        : PHONE_RE.test(identifier)
+          ? { phone: identifier, password }
+          : null;
+      if (!credentials) {
+        setError('请输入有效的邮箱或 11 位手机号');
+        return;
+      }
+
+      const { error: authError } = await cloud.auth.signInWithPassword(credentials);
+      if (authError) {
+        setError(formatAuthError(authError, '登录失败，请检查账号和密码'));
+        return;
+      }
+
+      if (remember) {
+        window.localStorage.setItem('sjcode_last_account', identifier);
+      } else {
+        window.localStorage.removeItem('sjcode_last_account');
+      }
+    } catch {
+      setError('登录请求异常，请稍后重试');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -98,14 +121,14 @@ export function LoginModal({ open, onOpenChange, onSuccess }: LoginModalProps) {
         <form onSubmit={handleSubmit} className="mt-9 space-y-3.5">
           <input
             type="text"
-            value={username}
+            value={account}
             onChange={(event) => {
-              setUsername(event.target.value);
+              setAccount(event.target.value);
               if (error) setError('');
             }}
-            placeholder="用户名"
+            placeholder="邮箱 / 手机号"
             autoComplete="username"
-            aria-label="用户名"
+            aria-label="邮箱或手机号"
             className="h-10 w-full rounded-[5px] border border-[#e2e4e8] bg-white px-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none transition-colors focus:border-[#2f70f0] focus:ring-1 focus:ring-[#2f70f0]/30"
           />
           <input
@@ -130,32 +153,21 @@ export function LoginModal({ open, onOpenChange, onSuccess }: LoginModalProps) {
               onChange={(event) => setRemember(event.target.checked)}
               className="h-3.5 w-3.5 rounded-[3px] border-neutral-300 accent-[#2f70f0]"
             />
-            记住密码
+            记住账号
           </label>
 
-          {error && <p className="text-center text-xs text-red-500">{error}</p>}
+          {error && <p className="text-center text-xs leading-5 text-red-500">{error}</p>}
 
           <button
             type="submit"
-            className="h-10 w-full rounded-[5px] bg-[#2f70f0] text-sm font-medium text-white transition-colors hover:bg-[#285fd0]"
+            disabled={submitting}
+            className="h-10 w-full rounded-[5px] bg-[#2f70f0] text-sm font-medium text-white transition-colors hover:bg-[#285fd0] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            登录
+            {submitting ? '登录中…' : '登录'}
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => {
-            setUsername(DEMO_USERNAME);
-            setPassword(DEMO_PASSWORD);
-            setError('');
-          }}
-          className="mt-4 w-full text-center text-[11px] text-neutral-400 transition-colors hover:text-[#2f70f0]"
-        >
-          演示账号：{DEMO_USERNAME} / {DEMO_PASSWORD}（点击填入）
-        </button>
-
-        <div className="mt-4 flex items-center justify-between text-xs text-neutral-600">
+        <div className="mt-6 flex items-center justify-between text-xs text-neutral-600">
           <Link
             href="/register"
             onClick={() => onOpenChange(false)}

@@ -4,23 +4,31 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthPageShell } from '@/components/auth-page-shell';
 import { useAuth } from '@/components/auth-provider';
+import { cloud } from '@/lib/cloud';
+import { formatAuthError } from '@/lib/auth-error';
 
 type RegisterMode = 'phone' | 'email';
 
-const DEMO_CODE = '123456';
+interface PendingOtp {
+  mode: RegisterMode;
+  account: string;
+  verificationId: string;
+  isExistingUser: boolean;
+}
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { login, openLogin } = useAuth();
+  const { openLogin } = useAuth();
   const [mode, setMode] = React.useState<RegisterMode>('phone');
   const [account, setAccount] = React.useState('');
   const [code, setCode] = React.useState('');
-  const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [agreed, setAgreed] = React.useState(false);
-  const [codeSent, setCodeSent] = React.useState(false);
+  const [pendingOtp, setPendingOtp] = React.useState<PendingOtp | null>(null);
   const [countdown, setCountdown] = React.useState(0);
+  const [sending, setSending] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [error, setError] = React.useState('');
 
@@ -34,46 +42,60 @@ export default function RegisterPage() {
     setMode(next);
     setAccount('');
     setCode('');
-    setCodeSent(false);
+    setPendingOtp(null);
     setCountdown(0);
     setMessage('');
     setError('');
   };
 
-  const sendCode = () => {
+  const sendCode = async () => {
     setError('');
     setMessage('');
+    const value = account.trim();
     if (mode === 'phone') {
-      if (!/^1[3-9]\d{9}$/.test(account.trim())) {
+      if (!/^1\d{10}$/.test(value)) {
         setError('请输入正确的 11 位手机号');
         return;
       }
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       setError('请输入正确的邮箱地址');
       return;
     }
-    setCodeSent(true);
-    setCountdown(60);
-    setMessage(
-      mode === 'phone'
-        ? `短信验证码已发送至 ${account.trim()}（演示环境验证码：${DEMO_CODE}）`
-        : `邮件验证码已发送至 ${account.trim()}（演示环境验证码：${DEMO_CODE}）`
-    );
+
+    setSending(true);
+    try {
+      const sent = await cloud.auth.sendOtp(
+        mode === 'phone' ? { phone: value } : { email: value }
+      );
+      if (sent.error) {
+        setError(formatAuthError(sent.error, '验证码发送失败，请稍后重试'));
+        return;
+      }
+      setPendingOtp({ mode, account: value, ...sent.data });
+      setCountdown(60);
+      setMessage(
+        mode === 'phone'
+          ? `短信验证码已发送至 ${value}，请查收短信`
+          : `邮件验证码已发送至 ${value}，请查收邮箱`
+      );
+    } catch {
+      setError('验证码发送异常，请稍后重试');
+    } finally {
+      setSending(false);
+    }
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
-    if (!codeSent) {
-      setError('请先获取验证码');
+    const value = account.trim();
+    const pending = pendingOtp;
+    if (!pending || pending.account !== value || pending.mode !== mode) {
+      setError('请先获取当前账号的验证码');
       return;
     }
-    if (code.trim() !== DEMO_CODE) {
-      setError('验证码不正确，请输入演示验证码 123456');
-      return;
-    }
-    if (!username.trim() || username.trim().length < 2) {
-      setError('用户名至少 2 个字符');
+    if (!code.trim()) {
+      setError('请输入收到的验证码');
       return;
     }
     if (password.length < 6) {
@@ -89,17 +111,33 @@ export default function RegisterPage() {
       return;
     }
 
-    try {
-      const saved = JSON.parse(window.localStorage.getItem('sjcode_accounts') || '[]');
-      const next = Array.isArray(saved) ? saved : [];
-      next.push({ mode, account: account.trim(), username: username.trim() });
-      window.localStorage.setItem('sjcode_accounts', JSON.stringify(next));
-    } catch {
-      // 忽略本地存储异常
+    // 已存在账号直接引导登录，不在注册流程中暴露账号状态
+    if (pending.isExistingUser) {
+      openLogin('/help');
+      return;
     }
 
-    login(username.trim(), true);
-    router.push('/help');
+    setSubmitting(true);
+    try {
+      const identifier = pending.mode === 'phone' ? { phone: pending.account } : { email: pending.account };
+      const { error: verifyError } = await cloud.auth.verifyOtp({
+        ...identifier,
+        verificationId: pending.verificationId,
+        isExistingUser: pending.isExistingUser,
+        token: code.trim(),
+        password: pending.isExistingUser ? undefined : password,
+      });
+      if (verifyError) {
+        setError(formatAuthError(verifyError, '验证失败，请检查验证码'));
+        return;
+      }
+      setPendingOtp(null);
+      router.push('/help');
+    } catch {
+      setError('注册请求异常，请稍后重试');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass =
@@ -149,6 +187,7 @@ export default function RegisterPage() {
               value={account}
               onChange={(event) => {
                 setAccount(event.target.value);
+                setPendingOtp(null);
                 setError('');
               }}
               placeholder={mode === 'phone' ? '请输入 11 位手机号' : '请输入常用邮箱'}
@@ -157,10 +196,10 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={sendCode}
-              disabled={countdown > 0}
+              disabled={sending || countdown > 0}
               className="h-10 shrink-0 rounded-[5px] border border-[#2f70f0] px-3 text-xs font-medium text-[#2f70f0] transition-colors hover:bg-[#2f70f0]/5 disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground"
             >
-              {countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
+              {sending ? '发送中…' : countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
             </button>
           </div>
         </div>
@@ -179,31 +218,14 @@ export default function RegisterPage() {
               setCode(event.target.value);
               setError('');
             }}
-            placeholder="请输入 6 位验证码"
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="reg-username" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-            用户名
-          </label>
-          <input
-            id="reg-username"
-            type="text"
-            value={username}
-            onChange={(event) => {
-              setUsername(event.target.value);
-              setError('');
-            }}
-            placeholder="请设置用户名"
+            placeholder="请输入短信 / 邮件中的验证码"
             className={inputClass}
           />
         </div>
 
         <div>
           <label htmlFor="reg-password" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-            密码
+            设置密码
           </label>
           <input
             id="reg-password"
@@ -253,13 +275,14 @@ export default function RegisterPage() {
             {message}
           </p>
         )}
-        {error && <p className="text-center text-xs text-red-500">{error}</p>}
+        {error && <p className="text-center text-xs leading-5 text-red-500">{error}</p>}
 
         <button
           type="submit"
-          className="h-10 w-full rounded-[5px] bg-[#2f70f0] text-sm font-medium text-white transition-colors hover:bg-[#285fd0]"
+          disabled={submitting}
+          className="h-10 w-full rounded-[5px] bg-[#2f70f0] text-sm font-medium text-white transition-colors hover:bg-[#285fd0] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          立即注册
+          {submitting ? '注册中…' : '立即注册'}
         </button>
       </form>
 

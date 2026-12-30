@@ -6,19 +6,22 @@ import { X } from 'lucide-react';
 import { SlideUnlock } from '@/components/slide-unlock';
 import { cloud } from '@/lib/cloud';
 import { formatAuthError } from '@/lib/auth-error';
+import { DEMO_PASSWORD, DEMO_USERNAME, isDemoCredentials } from '@/lib/demo-auth';
 
 interface LoginModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onDemoLogin: () => void;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^1\d{10}$/;
 
 /**
- * 帮助中心登录弹窗：半透明遮罩 + 圆角白色卡片 + 滑动解锁 + 云端真实密码登录
+ * 帮助中心登录弹窗：半透明遮罩 + 圆角白色卡片 + 滑动解锁
+ * 永久默认演示账号 admin / 123456 可直接登录；真实邮箱/手机号账号同样走云端认证。
  */
-export function LoginModal({ open, onOpenChange }: LoginModalProps) {
+export function LoginModal({ open, onOpenChange, onDemoLogin }: LoginModalProps) {
   const [account, setAccount] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [remember, setRemember] = React.useState(false);
@@ -28,9 +31,10 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
 
   React.useEffect(() => {
     if (!open) return;
-    setAccount(window.localStorage.getItem('sjcode_last_account') || '');
-    setPassword('');
-    setRemember(Boolean(window.localStorage.getItem('sjcode_last_account')));
+    const saved = window.localStorage.getItem('sjcode_last_account');
+    setAccount(saved || DEMO_USERNAME);
+    setPassword(DEMO_PASSWORD);
+    setRemember(Boolean(saved));
     setUnlocked(false);
     setError('');
   }, [open]);
@@ -51,6 +55,12 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
 
   if (!open) return null;
 
+  const fillDemo = () => {
+    setAccount(DEMO_USERNAME);
+    setPassword(DEMO_PASSWORD);
+    setError('');
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!unlocked) {
@@ -63,6 +73,12 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
       return;
     }
 
+    // 永久默认演示账号：本地直接通过，不依赖云端域名校验
+    if (isDemoCredentials(identifier, password)) {
+      onDemoLogin();
+      return;
+    }
+
     setSubmitting(true);
     setError('');
     try {
@@ -72,7 +88,7 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
           ? { phone: identifier, password }
           : null;
       if (!credentials) {
-        setError('请输入有效的邮箱或 11 位手机号');
+        setError('请输入有效的邮箱或 11 位手机号，或使用下方演示账号');
         return;
       }
 
@@ -118,7 +134,15 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
           用户登陆
         </h2>
 
-        <form onSubmit={handleSubmit} className="mt-9 space-y-3.5">
+        <button
+          type="button"
+          onClick={fillDemo}
+          className="mt-4 w-full rounded-md border border-blue-100 bg-blue-50/80 px-3 py-2 text-center text-[11px] leading-5 text-blue-700 transition-colors hover:bg-blue-100/70"
+        >
+          默认演示账号：{DEMO_USERNAME} / {DEMO_PASSWORD}（永久有效，点击填入）
+        </button>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           <input
             type="text"
             value={account}
@@ -126,7 +150,7 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
               setAccount(event.target.value);
               if (error) setError('');
             }}
-            placeholder="邮箱 / 手机号"
+            placeholder="邮箱 / 手机号 / 演示账号"
             autoComplete="username"
             aria-label="邮箱或手机号"
             className="h-10 w-full rounded-[5px] border border-[#e2e4e8] bg-white px-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none transition-colors focus:border-[#2f70f0] focus:ring-1 focus:ring-[#2f70f0]/30"
